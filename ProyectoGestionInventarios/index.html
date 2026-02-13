@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Pro - Monochrome</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-dark text-light">
+
+    <div id="login-container" class="container vh-100 d-flex justify-content-center align-items-center">
+        <div class="card bg-secondary text-white p-4 shadow-lg" style="width: 350px;">
+            <h3 class="text-center mb-4">Iniciar Sesión</h3>
+            <input type="text" id="username" class="form-control mb-2" placeholder="Usuario (admin o empleado)">
+            <input type="password" id="password" class="form-control mb-3" placeholder="Contraseña">
+            <button class="btn btn-light w-100" onclick="login()">Entrar</button>
+        </div>
+    </div>
+
+    <div id="main-dashboard" class="container-fluid d-none">
+        <nav class="navbar navbar-dark bg-black border-bottom border-secondary mb-4">
+            <div class="container-fluid">
+                <span class="navbar-brand mb-0 h1">Sistema de Inventario</span>
+                <span id="user-info" class="text-muted"></span>
+                <button class="btn btn-outline-danger btn-sm" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </nav>
+
+        <div class="row">
+            <div class="col-md-2 border-end border-secondary">
+                <div class="list-group list-group-flush bg-dark">
+                    <button class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('inventory')">📦 Inventario</button>
+                    <button id="btn-history" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('history')">📜 Historial</button>
+                    <button id="btn-stats" class="list-group-item list-group-item-action bg-dark text-white border-secondary admin-only" onclick="showSection('stats')">📊 Estadísticas</button>
+                </div>
+            </div>
+
+            <div class="col-md-10">
+                <section id="section-inventory">
+                    <div class="d-flex justify-content-between mb-3">
+                        <h2>Productos</h2>
+                        <button id="btn-add-prod" class="btn btn-light admin-only" data-bs-toggle="modal" data-bs-target="#productModal">+ Nuevo Producto</button>
+                    </div>
+                    <table class="table table-dark table-hover border-secondary">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Categoría</th>
+                                <th>Stock</th>
+                                <th>Precio</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body"></tbody>
+                    </table>
+                </section>
+
+                <section id="section-history" class="d-none">
+                    <h2>Historial de Movimientos</h2>
+                    <table class="table table-dark table-striped border-secondary">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Producto</th>
+                                <th>Tipo</th>
+                                <th>Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body"></tbody>
+                    </table>
+                </section>
+
+                <section id="section-stats" class="d-none">
+                    <h2>Reporte de Stock Bajo</h2>
+                    <div class="row" id="low-stock-cards"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-secondary text-white">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Gestión de Producto</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="prod-index">
+                    <input type="text" id="prod-name" class="form-control mb-2" placeholder="Nombre">
+                    <select id="prod-cat" class="form-select mb-2">
+                        <option value="General">General</option>
+                        <option value="Electrónica">Electrónica</option>
+                        <option value="Ropa">Ropa</option>
+                    </select>
+                    <input type="number" id="prod-stock" class="form-control mb-2" placeholder="Stock Inicial">
+                    <input type="number" id="prod-min" class="form-control mb-2" placeholder="Stock Mínimo">
+                    <input type="number" id="prod-price" class="form-control mb-2" placeholder="Precio">
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button class="btn btn-dark" onclick="saveProduct()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="movementModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-secondary text-white">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Registrar Movimiento</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="mov-prod-id">
+                    <p id="mov-prod-name" class="fw-bold"></p>
+                    <select id="mov-type" class="form-select mb-2">
+                        <option value="Entrada">Entrada (Compra)</option>
+                        <option value="Salida">Salida (Venta/Pérdida)</option>
+                    </select>
+                    <input type="number" id="mov-qty" class="form-control mb-2" placeholder="Cantidad">
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button class="btn btn-dark" onclick="processMovement()">Registrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
